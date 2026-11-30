@@ -102,7 +102,7 @@ def enrich(items, sites, read, translate):
                 if source not in sites:
                     return
                 allowed = {sites[source][0]}
-                if source == "英国广播公司":
+                if source in ("英国广播公司", "BBC中文"):
                     allowed.add("bbc.co.uk")
                 if source == "美国广播公司":
                     allowed.add("abcnews.go.com")

@@ -31,6 +31,7 @@ SITES = {
     "人民日报": ("paper.people.com.cn", ""),
     "美国广播公司": ("abcnews.com", "https://abcnews.go.com/abcnews/topstories"),
     "福克斯新闻": ("foxnews.com", "https://feeds.foxnews.com/foxnews/latest"),
+    "BBC中文": ("bbc.com", "https://feeds.bbci.co.uk/zhongwen/simp/rss.xml"),
 }
 BJ = timezone(timedelta(hours=8))
 def read(url):
@@ -46,8 +47,9 @@ def chinese(text):
 
 def fetch(pair):
     name,(domain,feed)=pair
-    cn=name in ("凤凰卫视","新华网","人民日报")
-    index="https://news.google.com/rss/search?"+urlencode(dict(q="site:"+domain+(" 凤凰卫视" if name=="凤凰卫视" else "")+" when:7d",hl="zh-CN" if cn else "en-US",gl="CN" if cn else "US",ceid="CN:zh-Hans" if cn else "US:en"))
+    cn=name in ("凤凰卫视","新华网","人民日报","BBC中文")
+    site=domain+("/zhongwen" if name=="BBC中文" else " 凤凰卫视" if name=="凤凰卫视" else "")
+    index="https://news.google.com/rss/search?"+urlencode(dict(q="site:"+site+" when:7d",hl="zh-CN" if cn else "en-US",gl="CN" if cn else "US",ceid="CN:zh-Hans" if cn else "US:en"))
     for url in filter(None,(feed,index)):
         try:
             rows=feedparser.parse(read(url)).entries
@@ -87,7 +89,7 @@ def coverage(tokens, other_sites):
 
 def collect(relevant):
     seen=set();urls=set();items=[];errors=[]
-    with ThreadPoolExecutor(max_workers=10) as pool:
+    with ThreadPoolExecutor(max_workers=len(SITES)) as pool:
         boards=list(pool.map(fetch,SITES.items()))
     events=[]
     selected_clues=[]
