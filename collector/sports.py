@@ -9,7 +9,8 @@ EMERGENCY_EN = re.compile(
 
 SPORTS_PATH = re.compile(
     r"/(?:sports?|football|soccer|nba|nfl|mlb|nhl|cricket|rugby|tennis|golf|"
-    r"f1|formula1|olympics|athletics|boxing|ufc|mma|baseball|basketball)(?:/|$)",
+    r"f1|formula1|olympics|athletics|boxing|ufc|mma|baseball|basketball|"
+    r"wwe|aew|wrestling)(?:/|$)",
     re.I,
 )
 
@@ -19,7 +20,9 @@ EN_SPORTS = re.compile(
     r"formula\s+1|f1|ufc|mma|boxing|cricket|rugby|tennis|baseball|basketball|"
     r"badminton|table\s+tennis|golf|pga|nascar|motogp|marathon|playoffs|quarterback|"
     r"touchdown|home\s+run|goalkeeper|hat-trick|red\s+card|penalty\s+kick|"
-    r"transfer\s+window|esports)\b",
+    r"transfer\s+window|esports|wwe|aew|nxt|smackdown|wrestlemania|"
+    r"royal\s+rumble|summerslam|survivor\s+series|monday\s+night\s+raw|"
+    r"wwe\s+raw|pro\s+wrestling|wrestler)\b",
     re.I,
 )
 
@@ -30,7 +33,8 @@ ZH_SPORTS = re.compile(
     r"男排|女排|国足|国乒|国羽|足球|篮球|网球|排球|乒乓球|羽毛球|棒球|橄榄球|"
     r"高尔夫|台球|斯诺克|拳击|田径|马拉松|花样滑冰|短道速滑|跳水|体操|电竞|"
     r"球星|球员|门将|前锋|后卫|主帅|主教练|转会|绝杀|点球|红牌|黄牌|加时赛|"
-    r"三分球|扣篮|篮板|助攻|帽子戏法|卫冕冠军|晋级八强|晋级四强|晋级决赛"
+    r"三分球|扣篮|篮板|助攻|帽子戏法|卫冕冠军|晋级八强|晋级四强|晋级决赛|"
+    r"WWE|AEW|摔角|职业摔角|美国职业摔角|世界摔角娱乐|摔跤狂热"
 )
 
 

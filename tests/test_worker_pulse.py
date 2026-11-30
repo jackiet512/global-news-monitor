@@ -162,11 +162,15 @@ const env = { DB: new MemDB(raw) };
 
 const fpPol = 'd'.repeat(64);
 const fpSport = 'e'.repeat(64);
+const fpWwe = 'w'.repeat(64);
 raw.prepare('INSERT INTO news_items (fingerprint,source_name,category,title,url,summary,published_at,collected_at,verification_status) VALUES (?,?,?,?,?,?,?,?,?)').run(
   fpPol, '路透社', '国际政治', '联合国安理会讨论中东局势', 'https://reuters.com/world/mideast', '', '2026-01-01T10:00:00+08:00', '2026-01-01T10:00:00+08:00', '待核实'
 );
 raw.prepare('INSERT INTO news_items (fingerprint,source_name,category,title,url,summary,published_at,collected_at,verification_status) VALUES (?,?,?,?,?,?,?,?,?)').run(
   fpSport, '英国广播公司', '社会与突发', '英超争冠最新积分榜', 'https://www.bbc.com/sport/football/table', '', '2026-01-01T09:00:00+08:00', '2026-01-01T09:00:00+08:00', '待核实'
+);
+raw.prepare('INSERT INTO news_items (fingerprint,source_name,category,title,url,summary,published_at,collected_at,verification_status) VALUES (?,?,?,?,?,?,?,?,?)').run(
+  fpWwe, 'ESPN', '社会与突发', 'WWE SmackDown results from Friday night', 'https://espn.com/wwe/smackdown', '', '2026-01-01T08:00:00+08:00', '2026-01-01T08:00:00+08:00', '待核实'
 );
 
 const news = await handler.fetch(new Request('http://x/api/news?date=2026-01-01'), env);
@@ -174,6 +178,7 @@ const data = await news.json();
 if (!data.items || data.items.length !== 1) throw new Error('expected 1 item after sports filter, got ' + (data.items?.length ?? 0));
 if (data.items[0].fingerprint !== fpPol) throw new Error('wrong item returned');
 if (data.items.some(x => x.fingerprint === fpSport)) throw new Error('sports item not filtered');
+if (data.items.some(x => x.fingerprint === fpWwe)) throw new Error('wwe item not filtered');
 
 const fpEmerg = 'f'.repeat(64);
 raw.prepare('INSERT INTO news_items (fingerprint,source_name,category,title,url,summary,published_at,collected_at,verification_status) VALUES (?,?,?,?,?,?,?,?,?)').run(

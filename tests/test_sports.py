@@ -76,6 +76,35 @@ class SportsDetectionTests(unittest.TestCase):
             )
         )
 
+    def test_wwe_smackdown(self):
+        self.assertTrue(is_sports_news(original_title="WWE SmackDown results from Friday night"))
+
+    def test_wrestlemania(self):
+        self.assertTrue(is_sports_news(original_title="WrestleMania 40 main event preview"))
+
+    def test_wwe_raw(self):
+        self.assertTrue(is_sports_news(original_title="WWE Raw recap: title change on Monday"))
+
+    def test_wwe_url_path(self):
+        self.assertTrue(
+            is_sports_news(
+                title="Match results",
+                url="https://www.espn.com/wwe/smackdown",
+            )
+        )
+
+    def test_wwe_chinese_titles(self):
+        for title in ("WWE摔角明星赛前采访", "职业摔角联盟宣布重组", "世界摔角娱乐公布财报"):
+            self.assertTrue(is_sports_news(title=title), msg=title)
+
+    def test_raw_material_not_sports(self):
+        self.assertFalse(
+            is_sports_news(original_title="Global raw material prices surge amid supply shocks")
+        )
+
+    def test_raw_data_not_sports(self):
+        self.assertFalse(is_sports_news(original_title="AI processes raw data for fraud detection"))
+
 
 class SportsCollectorIntegrationTests(unittest.TestCase):
     @patch("hackernews._get")
