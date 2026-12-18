@@ -14,10 +14,14 @@ jobs:
           cache: pip
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
       - name: Install Python dependencies
         run: pip install -r requirements.txt
       - name: Run unit tests
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v
       - name: Check Worker syntax
-        run: node --check worker/src/index.js
+        run: |
+          node --check worker/src/index.js
+          node --check worker/src/entry.mjs
+      - name: Run Worker archive regression
+        run: node --test worker/test/*.test.mjs
