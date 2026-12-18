@@ -178,39 +178,36 @@ function zhEventBigrams(text){
  }
  return grams;
 }
-function eventEntities(text){
- const found=[];
- for(const group of CONFLICT_ENTITY_GROUPS){
-  for(const entity of group) if(text.includes(entity)) found.push({group,entity});
- }
- return found;
-}
-function hasEventEntityConflict(a,b){
- const entsA=eventEntities(a),entsB=eventEntities(b);
- for(const group of CONFLICT_ENTITY_GROUPS){
-  const inA=new Set(entsA.filter(x=>x.group===group).map(x=>x.entity));
-  const inB=new Set(entsB.filter(x=>x.group===group).map(x=>x.entity));
-  if(inA.size&&inB.size&&!([...inA].some(x=>inB.has(x)))) return true;
- }
- return false;
-}
+const EN_EVENT_STOP=new Set("the and for from with says after into amid that this news how his her are has more live video over why new their about was its".split(" "));
 function englishEventWords(title){
- const stop=new Set("the and for from with says after into amid that this news how his her are has more live video over why new their about was its".split(" "));
- return new Set((String(title||"").toLowerCase().match(/[a-z]{3,}/g)||[]).filter(w=>!stop.has(w)).map(w=>w.replace(/s$/,"")));
+ return new Set((String(title||"").toLowerCase().match(/[a-z]{3,}/g)||[]).filter(w=>!EN_EVENT_STOP.has(w)).map(w=>w.replace(/s$/,"")));
 }
-function newsItemsSameEvent(a,b){
- const tsA=Date.parse(a.published_at||a.collected_at||""),tsB=Date.parse(b.published_at||b.collected_at||"");
- if(!Number.isFinite(tsA)||!Number.isFinite(tsB)||Math.abs(tsA-tsB)>3*86400000) return false;
- const normA=normalizeEventTitle(a.title),normB=normalizeEventTitle(b.title);
- if(hasEventEntityConflict(normA,normB)) return false;
- const wordsA=englishEventWords(a.title),wordsB=englishEventWords(b.title);
- const gramsA=zhEventBigrams(normA),gramsB=zhEventBigrams(normB);
- const shared=[...wordsA].filter(w=>wordsB.has(w));
- const common=[...gramsA].filter(g=>gramsB.has(g));
- const en=shared.length/Math.max(1,Math.min(wordsA.size,wordsB.size));
- const zh=common.length/Math.max(1,Math.min(gramsA.size,gramsB.size));
- if(common.length>=4&&zh>=0.40) return true;
- return (shared.length>=4&&en>=0.60&&common.length>=3)||(common.length>=6&&zh>=0.52)||(shared.length>=3&&en>=0.50&&common.length>=6&&zh>=0.33);
+function eventSignature(row){
+ const title=normalizeEventTitle(row.title);
+ return {
+  ts:Date.parse(row.published_at||row.collected_at||""),
+  entities:CONFLICT_ENTITY_GROUPS.map(group=>new Set(group.filter(entity=>title.includes(entity)))),
+  grams:zhEventBigrams(title),
+  words:englishEventWords(row.title),
+ };
+}
+function countShared(a,b){
+ if(a.size>b.size) [a,b]=[b,a];
+ let count=0;
+ for(const item of a) if(b.has(item)) count++;
+ return count;
+}
+function eventSignaturesMatch(a,b,common){
+ if(!Number.isFinite(a.ts)||!Number.isFinite(b.ts)||Math.abs(a.ts-b.ts)>3*86400000) return false;
+ for(let i=0;i<a.entities.length;i++){
+  const ea=a.entities[i],eb=b.entities[i];
+  if(ea.size&&eb.size&&!countShared(ea,eb)) return false;
+ }
+ const zh=common/Math.max(1,Math.min(a.grams.size,b.grams.size));
+ if(common>=4&&zh>=0.40) return true;
+ const shared=countShared(a.words,b.words);
+ const en=shared/Math.max(1,Math.min(a.words.size,b.words.size));
+ return (shared>=4&&en>=0.60&&common>=3)||(common>=6&&zh>=0.52)||(shared>=3&&en>=0.50&&common>=6&&zh>=0.33);
 }
 function mergeDiscussionsByUrl(a,b){
  const out=[...(a||[])];
@@ -261,7 +258,23 @@ function clusterNewsItems(items){
  const parent=items.map((_,i)=>i);
  const find=i=>{while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i]}return i};
  const unite=(a,b)=>{const ra=find(a),rb=find(b);if(ra!==rb)parent[ra]=rb};
- for(let i=0;i<items.length;i++) for(let j=i+1;j<items.length;j++) if(newsItemsSameEvent(items[i],items[j])) unite(i,j);
+ // Every match in the existing rule needs at least three shared Chinese bigrams.
+ // Normalize each article once, and only compare candidate pairs that pass that floor.
+ const signatures=items.map(eventSignature),inverted=new Map();
+ for(let j=0;j<signatures.length;j++) for(const gram of signatures[j].grams){
+  if(!inverted.has(gram)) inverted.set(gram,[]);
+  inverted.get(gram).push(j);
+ }
+ for(let i=0;i<signatures.length;i++){
+  const hits=new Map();
+  for(const gram of signatures[i].grams) for(const j of inverted.get(gram)){
+   if(j>i) hits.set(j,(hits.get(j)||0)+1);
+  }
+  // Preserve original union order for deterministic group and primary ordering.
+  for(const [j,common] of [...hits].filter(([,c])=>c>=3).sort(([a],[b])=>a-b)){
+   if(eventSignaturesMatch(signatures[i],signatures[j],common)) unite(i,j);
+  }
+ }
  const groups=new Map();
  for(let i=0;i<items.length;i++){const root=find(i);if(!groups.has(root))groups.set(root,[]);groups.get(root).push(items[i])}
  return [...groups.values()].map(mergeNewsCluster);

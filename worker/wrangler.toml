@@ -1,5 +1,5 @@
 name = "global-news-monitor"
-main = "src/index.js"
+main = "src/entry.mjs"
 compatibility_date = "2026-11-12"
 
 [[d1_databases]]
